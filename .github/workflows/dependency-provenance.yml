@@ -13,8 +13,12 @@ jobs:
         include:
           - runner: ubuntu-24.04
             base: ubuntu@24.04
-            platform: amd64
-            artifact: loki-vm_amd64.charm
+            platform: ubuntu@24.04:amd64
+            artifact: loki-vm_ubuntu@24.04-amd64.charm
+          - runner: ubuntu-26.04
+            base: ubuntu@26.04
+            platform: ubuntu@26.04:amd64
+            artifact: loki-vm_ubuntu@26.04-amd64.charm
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v6

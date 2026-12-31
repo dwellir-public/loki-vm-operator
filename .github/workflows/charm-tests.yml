@@ -7,6 +7,13 @@ on:
 jobs:
   charm-tests:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      # The Python versions of the supported Ubuntu bases.
+      matrix:
+        python: ["3.12", "3.14"]
+    env:
+      UV_PYTHON: ${{ matrix.python }}
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -14,15 +21,20 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v6
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python }}
 
       - name: Set up uv
         uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
 
-      - name: Run charm tests
+      - name: Install dependencies
+        run: uv sync --group dev
+
+      - name: Run format, lint and static checks
+        if: matrix.python == '3.12'
         run: |
-          uv sync --group dev
           uv run tox -e format
           uv run tox -e lint
           uv run tox -e static
-          uv run tox -e unit
+
+      - name: Run unit tests
+        run: uv run tox -e unit

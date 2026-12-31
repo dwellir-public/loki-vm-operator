@@ -3,9 +3,9 @@ name: loki-rule-provider-test
 title: Loki rule provider integration fixture
 summary: Publishes test-only Loki alert rules
 description: Publishes configured standard alert_rules relation data for integration tests.
-base: ubuntu@24.04
 platforms:
-  amd64:
+  ubuntu@24.04:amd64:
+  ubuntu@26.04:amd64:
 
 parts:
   charm:

@@ -8,6 +8,7 @@ import json
 import logging
 import os
 import pathlib
+import platform
 import re
 import subprocess
 import sys
@@ -59,8 +60,14 @@ def rule_provider_charm() -> pathlib.Path:
             raise FileNotFoundError(f"Rule provider charm does not exist: {path}")
         return path
     provider_dir = pathlib.Path("tests/integration/rule-provider")
-    subprocess.run(["charmcraft", "pack", "--destructive-mode"], cwd=provider_dir, check=True)
-    paths = list(provider_dir.glob("*.charm"))
+    # Destructive mode can only pack the platform that matches the host.
+    base = f"ubuntu@{platform.freedesktop_os_release()['VERSION_ID']}"
+    subprocess.run(
+        ["charmcraft", "pack", "--destructive-mode", f"--platform={base}:amd64"],
+        cwd=provider_dir,
+        check=True,
+    )
+    paths = list(provider_dir.glob(f"*_{base}-amd64.charm"))
     if len(paths) != 1:
         raise RuntimeError("Expected exactly one built rule-provider charm")
     return paths[0]

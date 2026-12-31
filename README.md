@@ -8,7 +8,8 @@ and provides a base for adding relations, configuration, and operational actions
 
 ## Usage
 
-Build the charm locally:
+The charm supports Ubuntu 24.04 and 26.04 on amd64. Build the charm locally,
+which produces one file per Ubuntu version:
 
 ```
 charmcraft pack
@@ -17,7 +18,7 @@ charmcraft pack
 Deploy a built charm:
 
 ```
-juju deploy ./loki-vm_ubuntu-24.04-amd64.charm
+juju deploy ./loki-vm_ubuntu@24.04-amd64.charm
 ```
 
 ## Configuration
@@ -161,7 +162,7 @@ The live S3 upgrade test is selected only with explicit local artifacts and a
 pinned baseline workload version:
 
 ```bash
-CHARM_PATH=./loki-vm_amd64.charm \
+CHARM_PATH=./loki-vm_ubuntu@24.04-amd64.charm \
 BASELINE_CHARM_PATH=/path/to/baseline-loki.charm \
 BASELINE_LOKI_VERSION=3.4.6 \
 GARAGE_CHARM_PATH=/path/to/garage.charm \
