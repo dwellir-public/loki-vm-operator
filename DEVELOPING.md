@@ -67,7 +67,7 @@ and controller are printed at test start for easier tracking/cleanup.
 
 ```bash
 cd /home/erik/Loki-project/loki-vm-operator
-charmcraft pack
+charmcraft pack --platform ubuntu@24.04:amd64  # or ubuntu@26.04:amd64
 uv sync --group integration
 uv run pytest tests/integration
 ```
@@ -75,7 +75,7 @@ uv run pytest tests/integration
 Alternatively, set `CHARM_PATH` to an existing `.charm` file:
 
 ```bash
-CHARM_PATH=/path/to/loki-vm_ubuntu-24.04-amd64.charm uv run pytest tests/integration
+CHARM_PATH=/path/to/loki-vm_ubuntu@24.04-amd64.charm uv run pytest tests/integration
 ```
 
 The integration fixture defaults to the `localhost-localhost` controller and `localhost` cloud, and

@@ -15,22 +15,44 @@ jobs:
         run: sudo snap install charmcraft --classic --channel latest/stable
 
       - name: Build charm for amd64
-        run: sudo charmcraft pack --destructive-mode --platform amd64 --quiet
+        run: sudo charmcraft pack --destructive-mode --platform ubuntu@24.04:amd64 --quiet
 
       - name: Upload charm artifact (ubuntu@24.04:amd64)
         uses: actions/upload-artifact@v6
         with:
           name: charm-ubuntu-24-amd64
-          path: ./loki-vm_amd64.charm
+          path: ./loki-vm_ubuntu@24.04-amd64.charm
+          if-no-files-found: error
+
+  build-ubuntu-26:
+    name: Build charm on ubuntu-26.04
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Install Charmcraft
+        run: sudo snap install charmcraft --classic --channel latest/stable
+
+      - name: Build charm for amd64
+        run: sudo charmcraft pack --destructive-mode --platform ubuntu@26.04:amd64 --quiet
+
+      - name: Upload charm artifact (ubuntu@26.04:amd64)
+        uses: actions/upload-artifact@v6
+        with:
+          name: charm-ubuntu-26-amd64
+          path: ./loki-vm_ubuntu@26.04-amd64.charm
           if-no-files-found: error
 
   release:
     name: Release to CharmHub
     needs:
       - build-ubuntu-24
+      - build-ubuntu-26
     runs-on: ubuntu-latest
     outputs:
       rev_ubuntu_24: ${{ steps.upload_ubuntu_24.outputs.revision }}
+      rev_ubuntu_26: ${{ steps.upload_ubuntu_26.outputs.revision }}
       release_channel: latest/edge
     permissions:
       actions: read
@@ -56,12 +78,30 @@ jobs:
         run: |
           set -euo pipefail
 
-          output="$(charmcraft upload --format json --release latest/edge ./loki-vm_amd64.charm)"
+          output="$(charmcraft upload --format json --release latest/edge ./loki-vm_ubuntu@24.04-amd64.charm)"
           echo "$output"
 
           revision="$(python3 -c 'import json, sys; print(json.loads(sys.stdin.read())["revision"])' <<< "$output")"
           if [[ -z "$revision" ]]; then
             echo "Failed to parse uploaded revision for ubuntu@24.04 charm" >&2
+            exit 1
+          fi
+
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+
+      - name: Upload ubuntu@26.04 charm to Charmhub edge
+        id: upload_ubuntu_26
+        env:
+          CHARMCRAFT_AUTH: "${{ secrets.CHARMHUB_TOKEN }}"
+        run: |
+          set -euo pipefail
+
+          output="$(charmcraft upload --format json --release latest/edge ./loki-vm_ubuntu@26.04-amd64.charm)"
+          echo "$output"
+
+          revision="$(python3 -c 'import json, sys; print(json.loads(sys.stdin.read())["revision"])' <<< "$output")"
+          if [[ -z "$revision" ]]; then
+            echo "Failed to parse uploaded revision for ubuntu@26.04 charm" >&2
             exit 1
           fi
 
@@ -93,13 +133,14 @@ jobs:
 
           channel='${{ needs.release.outputs.release_channel }}'
           rev24='${{ needs.release.outputs.rev_ubuntu_24 }}'
+          rev26='${{ needs.release.outputs.rev_ubuntu_26 }}'
 
-          if [[ -z "$rev24" ]]; then
-            echo "Missing Charmhub revision output from release job" >&2
+          if [[ -z "$rev24" || -z "$rev26" ]]; then
+            echo "Missing Charmhub revision outputs from release job" >&2
             exit 1
           fi
 
-          tag="${channel//\//-}-r${rev24}"
+          tag="${channel//\//-}-r${rev24}-r${rev26}"
           name="Charm release ${tag}"
 
           {
@@ -109,6 +150,7 @@ jobs:
             echo "Published to Charmhub channel \`${channel}\`."
             echo
             echo "- ubuntu@24.04:amd64 revision: \`${rev24}\`"
+            echo "- ubuntu@26.04:amd64 revision: \`${rev26}\`"
             echo
             echo "Source commit: \`${GITHUB_SHA}\`."
             echo "EOF"
@@ -123,4 +165,5 @@ jobs:
           body: ${{ steps.release_meta.outputs.body }}
           generate_release_notes: true
           files: |
-            ./loki-vm_amd64.charm
+            ./loki-vm_ubuntu@24.04-amd64.charm
+            ./loki-vm_ubuntu@26.04-amd64.charm
